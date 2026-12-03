@@ -3720,7 +3720,7 @@ function renderAllTestsPrint(){
   const testList = role==='bartender'
     ? [{key:'2',label:'Day 2 Test'},{key:'3',label:'Day 3 Test'},{key:'4',label:'Day 4 Test'},{key:'5',label:'Day 5 Test'}]
     : role==='cashier'
-    ? [{key:'c1',label:'Day 1 Test'},{key:'c2',label:'Day 2 Test'},{key:'c3',label:'Day 3 Test'},{key:'c4',label:'Day 4 Test'}]
+    ? [{key:'c1',label:'Day 1 Test'},{key:'c2',label:'Day 2 Test'},{key:'c3',label:'Day 3 Test'},{key:'c4',label:'Day 4 Test'},{key:'call',label:'All 4 Days (print everything at once)'}]
     : [{key:'2',label:'Day 2 Test'},{key:'3',label:'Day 3 Test'},{key:'4',label:'Day 4 Test'}];
 
   if(!picked){
@@ -3778,9 +3778,10 @@ function renderAllTestsPrint(){
     html += `<h1 style="font-family:'Libre Baskerville',serif;">Day 5 Test — Zazzo's</h1>
     <p>Name: _______________________  Date: _______________</p>`;
     (bset.fixed||[]).forEach((q,i)=>{ html += `<p><b>${i+1}.</b> ${q.prompt}</p><p>_________________________________________________</p>`; });
-  } else if(/^c[1-4]$/.test(String(picked))){
-    const cset = buildTestSetCashier(parseInt(String(picked).slice(1)));
-    html += `<h1 style="font-family:'Libre Baskerville',serif;">Cashier Day ${String(picked).slice(1)} Test — Zazzo's</h1>
+  } else if(/^c[1-4]$/.test(String(picked)) || picked === 'call'){
+    const printCashierDay = function(n){
+    const cset = buildTestSetCashier(n);
+    html += `<h1 style="font-family:'Libre Baskerville',serif;${n>1?' page-break-before:always;':''}">Cashier Day ${n} Test — Zazzo's</h1>
     <p>Name: _______________________  Date: _______________</p>`;
     cset.mc.forEach((q,i)=>{
       html += `<p><b>${i+1}. (${q.cat})</b> ${q.prompt}</p><ul>`;
@@ -3804,6 +3805,8 @@ function renderAllTestsPrint(){
         html += `<h3>${q.cat}</h3><p>${q.prompt}</p><p>_________________________________________________</p>`;
       }
     });
+    };
+    if(picked === 'call'){ [1,2,3,4].forEach(printCashierDay); } else { printCashierDay(parseInt(String(picked).slice(1))); }
   } else {
     printDayTest(parseInt(picked), `Day ${picked} Test`);
   }
