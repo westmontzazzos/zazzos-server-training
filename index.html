@@ -1835,6 +1835,7 @@ const TEST_DAY_CONFIG_CASHIER = {
   4: { mc: [] }
 };
 const DYNAMIC_FIXED_CASHIER = [
+  { day: 1, cat: 'Loyalty Program', gen: () => ({ prompt: 'What are the steps in entering a new customer into the loyalty program?', answer: CUSTOMER_ENROLLMENT_STEPS.map(cashierWording).map((s,i)=>`${i+1}. ${s}`).join(' ') }) },
   { day: 1, cat: 'Loyalty Program', gen: () => buildOrderingQuestion(CUSTOMER_ENROLLMENT_STEPS.map(cashierWording)) },
   { day: 2, cat: 'Specialty Pizzas', gen: () => buildMatchingQuestion(SPECIALTY_PIZZAS) },
   { day: 2, cat: 'Appetizers (Carryout)', gen: () => buildMatchingQuestion(MENU_DATA.dinein.Appetizers) },
