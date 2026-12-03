@@ -1798,6 +1798,14 @@ const CARRYOUT_DINNER_SPECIALS_MATCHING = [
   { name: "Salmon Dinner", desc: "Salmon fillet with house seasoning or Sweet Baby Ray's, served with veggies" }
 ];
 
+const CASHIER_ENROLLMENT_STEPS = [
+  "Enter the phone number and select pickup or delivery.",
+  "Click the Customer tab.",
+  "Fill in the guest's first and last name.",
+  "Click the Zazzo's Customer Loyalty tab.",
+  "Click ENROLL.",
+  "Close the window."
+];
 function cashierWording(s){
   return String(s)
     .replace(/\bthe server\/bartender\b/g, 'the employee or cashier')
@@ -1835,8 +1843,8 @@ const TEST_DAY_CONFIG_CASHIER = {
   4: { mc: [] }
 };
 const DYNAMIC_FIXED_CASHIER = [
-  { day: 1, cat: 'Loyalty Program', gen: () => ({ prompt: 'What are the steps in entering a new customer into the loyalty program?', answer: CUSTOMER_ENROLLMENT_STEPS.map(cashierWording).map((s,i)=>`${i+1}. ${s}`).join(' ') }) },
-  { day: 1, cat: 'Loyalty Program', gen: () => buildOrderingQuestion(CUSTOMER_ENROLLMENT_STEPS.map(cashierWording)) },
+  { day: 1, cat: 'Loyalty Program', gen: () => ({ prompt: 'What are the steps in entering a new customer into the loyalty program?', answer: CASHIER_ENROLLMENT_STEPS.map((s,i)=>`${i+1}. ${s}`).join(' ') }) },
+  { day: 1, cat: 'Loyalty Program', gen: () => buildOrderingQuestion(CASHIER_ENROLLMENT_STEPS) },
   { day: 2, cat: 'Specialty Pizzas', gen: () => buildMatchingQuestion(SPECIALTY_PIZZAS) },
   { day: 2, cat: 'Appetizers (Carryout)', gen: () => buildMatchingQuestion(MENU_DATA.dinein.Appetizers) },
   { day: 1, cat: 'Salads (Carryout)', gen: () => buildMatchingQuestion(CARRYOUT_SALADS_MATCHING) },
