@@ -979,8 +979,9 @@ let studyMode = false;
 
 // A link like  ?btest=1  opens the Bartender specialty-drinks test.
 let bartenderTestMode = false;
-// A link like  ?ctest=1  opens the Cashier carryout-menu test.
+// A link like  ?ctest=1 (through 4) opens that day of the Cashier test.
 let cashierTestMode = false;
+let cashierTestDay = 1;
 // If the link was generated from a specific trainee's profile, their name is baked in and locked.
 let lockedTraineeName = '';
 (function initFocusedMode(){
@@ -1004,6 +1005,8 @@ let lockedTraineeName = '';
     bartenderTestMode = true;
   } else if(ct){
     cashierTestMode = true;
+    const cd = parseInt(ct);
+    cashierTestDay = [1,2,3,4].includes(cd) ? cd : 1;
   }
 })();
 traineeName = lockedTraineeName || traineeName;
@@ -1795,33 +1798,36 @@ const CARRYOUT_DINNER_SPECIALS_MATCHING = [
   { name: "Salmon Dinner", desc: "Salmon fillet with house seasoning or Sweet Baby Ray's, served with veggies" }
 ];
 
-function buildTestSetCashier(){
-  const usedDineinNames = new Set();
+function buildTestSetCashier(day){
   let mc = [];
-  const cfg = TEST_DAY_CONFIG_CASHIER;
+  const cfg = TEST_DAY_CONFIG_CASHIER[day] || { mc: [] };
   cfg.mc.forEach(group=>{
     for(let i=0;i<group.n;i++) mc.push(genFixedMCQuestion(group.cat, i));
   });
-  const dynamicFixed = DYNAMIC_FIXED_CASHIER.map(d => Object.assign({ cat: d.cat }, d.gen()));
+  const dynamicFixed = DYNAMIC_FIXED_CASHIER.filter(d => d.day === day).map(d => Object.assign({ cat: d.cat }, d.gen()));
   return { mc, dynamicFixed };
 }
+const CASHIER_DAY_TITLES = { 1:'Day 1', 2:'Day 2', 3:'Day 3', 4:'Day 4' };
 const TEST_DAY_CONFIG_CASHIER = {
-  mc: [
+  1: { mc: [
     {label:'VIP Program', cat:'VIP Program', n:3}, {label:'Text Club', cat:'Text Club', n:3},
     {label:'Pizza Club', cat:'Pizza Club', n:2}, {label:'Coupons & VIP', cat:'Coupons & VIP', n:3}
-  ]
+  ] },
+  2: { mc: [] },
+  3: { mc: [] },
+  4: { mc: [] }
 };
 const DYNAMIC_FIXED_CASHIER = [
-  { cat: 'Loyalty Program', gen: () => buildOrderingQuestion(CUSTOMER_ENROLLMENT_STEPS) },
-  { cat: 'Specialty Pizzas', gen: () => buildMatchingQuestion(SPECIALTY_PIZZAS) },
-  { cat: 'Appetizers (Carryout)', gen: () => buildMatchingQuestion(MENU_DATA.dinein.Appetizers) },
-  { cat: 'Handhelds (Carryout)', gen: () => buildMatchingQuestion(CARRYOUT_HANDHELDS_MATCHING) },
-  { cat: 'Burgers (Carryout)', gen: () => buildMatchingQuestion(CARRYOUT_BURGERS_MATCHING) },
-  { cat: 'Wraps (Carryout)', gen: () => buildMatchingQuestion(CARRYOUT_WRAPS_MATCHING) },
-  { cat: 'Pastas (Carryout)', gen: () => buildMatchingQuestion(CARRYOUT_PASTAS_MATCHING, CARRYOUT_PASTAS_INSTRUCTIONS) },
-  { cat: 'Salads (Carryout)', gen: () => buildMatchingQuestion(CARRYOUT_SALADS_MATCHING) },
-  { cat: 'Dinner Specials (Carryout)', gen: () => buildMatchingQuestion(CARRYOUT_DINNER_SPECIALS_MATCHING) },
-  { cat: 'Desserts (Carryout)', gen: () => ({ prompt: 'List all four desserts offered for carryout.', answer: CARRYOUT_DESSERTS_REAL.join(', ') }) }
+  { day: 1, cat: 'Loyalty Program', gen: () => buildOrderingQuestion(CUSTOMER_ENROLLMENT_STEPS) },
+  { day: 2, cat: 'Specialty Pizzas', gen: () => buildMatchingQuestion(SPECIALTY_PIZZAS) },
+  { day: 2, cat: 'Appetizers (Carryout)', gen: () => buildMatchingQuestion(MENU_DATA.dinein.Appetizers) },
+  { day: 2, cat: 'Salads (Carryout)', gen: () => buildMatchingQuestion(CARRYOUT_SALADS_MATCHING) },
+  { day: 3, cat: 'Handhelds (Carryout)', gen: () => buildMatchingQuestion(CARRYOUT_HANDHELDS_MATCHING) },
+  { day: 3, cat: 'Burgers (Carryout)', gen: () => buildMatchingQuestion(CARRYOUT_BURGERS_MATCHING) },
+  { day: 3, cat: 'Wraps (Carryout)', gen: () => buildMatchingQuestion(CARRYOUT_WRAPS_MATCHING) },
+  { day: 4, cat: 'Pastas (Carryout)', gen: () => buildMatchingQuestion(CARRYOUT_PASTAS_MATCHING, CARRYOUT_PASTAS_INSTRUCTIONS) },
+  { day: 4, cat: 'Dinner Specials (Carryout)', gen: () => buildMatchingQuestion(CARRYOUT_DINNER_SPECIALS_MATCHING) },
+  { day: 4, cat: 'Desserts (Carryout)', gen: () => ({ prompt: 'List all four desserts offered for carryout.', answer: CARRYOUT_DESSERTS_REAL.join(', ') }) }
 ];
 
 const TEST_DAY_CONFIG = {
@@ -2495,7 +2501,7 @@ function renderCashierHub(){
         <div class="ht-icon">🖨️</div>
         <div class="ht-body">
           <div class="ht-title">Print</div>
-          <div class="ht-sub">Printable Cashier test, straight from your browser.</div>
+          <div class="ht-sub">Printable Cashier tests (Days 1–4), straight from your browser.</div>
         </div>
       </button>
     </div>
@@ -2908,7 +2914,7 @@ function renderResults(){
     });
     const mine = (state.results||[]).filter(r=>r.trainee_name.trim().toLowerCase() === trainee.name.trim().toLowerCase());
     mine.forEach(r=>{
-      const label = (r.role === 'bartender') ? 'Day 5 Test' : (r.role === 'cashier') ? 'Cashier Test' : `Day ${r.day} Test`;
+      const label = (r.role === 'bartender') ? 'Day 5 Test' : (r.role === 'cashier') ? (r.day>=1 ? `Cashier Day ${r.day} Test` : 'Cashier Test') : `Day ${r.day} Test`;
       events.push({
         type: 'test',
         timestamp: new Date(r.created_at).getTime(),
@@ -2991,7 +2997,7 @@ function renderResults(){
   state.results.forEach(r=>{
     const failed = r.status === 'failed_left_page';
     const when = new Date(r.created_at).toLocaleString();
-    const label = (r.role === 'bartender') ? 'Bartender · Day 5 Test' : (r.role === 'cashier') ? 'Cashier · Test' : `Day ${r.day}`;
+    const label = (r.role === 'bartender') ? 'Bartender · Day 5 Test' : (r.role === 'cashier') ? (r.day>=1 ? `Cashier · Day ${r.day} Test` : 'Cashier · Test') : `Day ${r.day}`;
     html += `<div class="quiz-card">
       <div class="quiz-cat" style="color:${failed?'#C0392B':'#1B6B3A'};">${label} · ${failed?'Failed — left page':'Completed'}</div>
       <div class="mcq-prompt" style="margin-bottom:4px;">${escapeHtml(r.trainee_name)}</div>
@@ -3268,18 +3274,20 @@ function renderTraineeHub(){
 function renderCashierLinks(){
   const lockParam = trainee ? `&tname=${encodeURIComponent(trainee.name)}` : '';
   let html = `<div class="callout" style="margin-top:0; margin-bottom:20px;">${trainee ? `This link is locked to ${escapeHtml(trainee.name)} — their name will already be filled in and can't be changed.` : 'Preview opens the questions right here in the app — nothing submits. Copy grabs the real link and copies it, ready to text.'}</div>`;
-  html += `<div class="quiz-card">
-    <div class="quiz-cat">Cashier Test</div>
+  [1,2,3,4].forEach(day=>{
+    html += `<div class="quiz-card">
+    <div class="quiz-cat">Day ${day}</div>
     <div style="display:flex; gap:10px; margin-top:10px;">
-      <button type="button" class="link-preview-btn" data-previewcashier="1" style="flex:1;">Preview</button>
-      <button type="button" class="link-copy-btn" data-copylink="${window.location.origin}${window.location.pathname}?ctest=1${lockParam}" style="flex:1;">Copy</button>
+      <button type="button" class="link-preview-btn" data-previewcashier="${day}" style="flex:1;">Preview</button>
+      <button type="button" class="link-copy-btn" data-copylink="${window.location.origin}${window.location.pathname}?ctest=${day}${lockParam}" style="flex:1;">Copy</button>
     </div>
   </div>`;
+  });
   html += `<button class="home-tile" data-tab="print-all-tests" style="width:100%; text-align:left;">
     <div class="ht-icon">🖨️</div>
     <div class="ht-body">
-      <div class="ht-title">Print the Test</div>
-      <div class="ht-sub">The full Cashier test, one printout.</div>
+      <div class="ht-title">Print a Test</div>
+      <div class="ht-sub">Pick a day and print it.</div>
     </div>
   </button>`;
   return html;
@@ -3337,7 +3345,7 @@ function renderPreviewTest(){
   }
 
   if(state.previewCashier){
-    const set = buildTestSetCashier();
+    const set = buildTestSetCashier(state.previewCashier);
     let html = `<div class="callout" style="margin-top:0; margin-bottom:20px;">This is a preview — nothing here submits or saves. Just look, don't need to fill anything in.</div>`;
     set.mc.forEach(q=>{
       html += `<div class="mcq">
@@ -3448,14 +3456,14 @@ function renderTestingPicker(){
         <div class="ht-icon">🔗</div>
         <div class="ht-body">
           <div class="ht-title">Send a Test</div>
-          <div class="ht-sub">Preview or copy the Cashier test link.</div>
+          <div class="ht-sub">Preview or copy the Day 1–4 Cashier test links.</div>
         </div>
       </button>
       <button class="home-tile" data-tab="print-all-tests">
         <div class="ht-icon">🖨️</div>
         <div class="ht-body">
-          <div class="ht-title">Print the Test</div>
-          <div class="ht-sub">The full Cashier test, one printout.</div>
+          <div class="ht-title">Print a Test</div>
+          <div class="ht-sub">Pick Day 1, 2, 3, or 4 and print it.</div>
         </div>
       </button>
     </div>`;
@@ -3712,7 +3720,7 @@ function renderAllTestsPrint(){
   const testList = role==='bartender'
     ? [{key:'2',label:'Day 2 Test'},{key:'3',label:'Day 3 Test'},{key:'4',label:'Day 4 Test'},{key:'5',label:'Day 5 Test'}]
     : role==='cashier'
-    ? [{key:'cashier',label:'Cashier Test'}]
+    ? [{key:'c1',label:'Day 1 Test'},{key:'c2',label:'Day 2 Test'},{key:'c3',label:'Day 3 Test'},{key:'c4',label:'Day 4 Test'}]
     : [{key:'2',label:'Day 2 Test'},{key:'3',label:'Day 3 Test'},{key:'4',label:'Day 4 Test'}];
 
   if(!picked){
@@ -3770,9 +3778,9 @@ function renderAllTestsPrint(){
     html += `<h1 style="font-family:'Libre Baskerville',serif;">Day 5 Test — Zazzo's</h1>
     <p>Name: _______________________  Date: _______________</p>`;
     (bset.fixed||[]).forEach((q,i)=>{ html += `<p><b>${i+1}.</b> ${q.prompt}</p><p>_________________________________________________</p>`; });
-  } else if(picked === 'cashier'){
-    const cset = buildTestSetCashier();
-    html += `<h1 style="font-family:'Libre Baskerville',serif;">Cashier Test — Zazzo's</h1>
+  } else if(/^c[1-4]$/.test(String(picked))){
+    const cset = buildTestSetCashier(parseInt(String(picked).slice(1)));
+    html += `<h1 style="font-family:'Libre Baskerville',serif;">Cashier Day ${String(picked).slice(1)} Test — Zazzo's</h1>
     <p>Name: _______________________  Date: _______________</p>`;
     cset.mc.forEach((q,i)=>{
       html += `<p><b>${i+1}. (${q.cat})</b> ${q.prompt}</p><ul>`;
@@ -4048,7 +4056,7 @@ function renderCashierTest(){
       <div id="cashier-gate-taptarget" style="position:absolute; top:10px; right:16px; font-size:11px; font-weight:700; color:#d8d5cc; letter-spacing:0.5px; padding:6px; user-select:none;">Za</div>
       <div class="focused-head">
         <h1>Zazzo's</h1>
-        <div class="sub">Cashier Test</div>
+        <div class="sub">Cashier Day ${cashierTestDay} Test</div>
       </div>
       <div class="gate-card">
         <div class="ticket-obj" style="margin-bottom:0;">${lockedTraineeName ? 'Confirm it\'s you, then begin.' : 'Enter your name to begin.'}</div>
@@ -4078,7 +4086,7 @@ function renderCashierTest(){
       <div class="end-screen">
         <div class="icon">✅</div>
         <h2>Test submitted</h2>
-        <p>Thanks, ${escapeHtml(cashierTraineeName)} — your Cashier test has been recorded. You can close this page now.</p>
+        <p>Thanks, ${escapeHtml(cashierTraineeName)} — your Cashier Day ${cashierTestDay} test has been recorded. You can close this page now.</p>
       </div>
     </div>`;
   }
@@ -4090,7 +4098,7 @@ function renderCashierTest(){
     <div id="cashier-testing-taptarget" style="position:absolute; top:10px; right:16px; font-size:11px; font-weight:700; color:#d8d5cc; letter-spacing:0.5px; padding:6px; user-select:none;">Za</div>
     <div class="focused-head">
       <h1>Zazzo's</h1>
-      <div class="sub">Cashier Test — ${escapeHtml(cashierTraineeName)}</div>
+      <div class="sub">Cashier Day ${cashierTestDay} Test — ${escapeHtml(cashierTraineeName)}</div>
     </div>`;
 
   cashierDeck.forEach(q=>{
@@ -4152,10 +4160,10 @@ function renderCashierTest(){
     }
   });
 
-  html += `<div class="score-bar" style="margin-top:6px;">
+  if(cashierDeck.length){ html += `<div class="score-bar" style="margin-top:6px;">
     <div><div class="lbl">${answered}/${cashierDeck.length} multiple choice answered</div></div>
-  </div>
-  <button class="submit-btn" id="submit-cashier-test-btn">Submit Test</button>
+  </div>`; }
+  html += `<button class="submit-btn" id="submit-cashier-test-btn">Submit Test</button>
   </div>`;
   return html;
 }
@@ -4183,7 +4191,7 @@ async function submitCashierTestResult(status){
   cashierDeck.forEach(q=>{ if(cashierMcAnswers[q.id]===q.correct) mcScore++; });
   const payload = {
     trainee_name: cashierTraineeName.trim(),
-    day: 0,
+    day: cashierTestDay,
     role: 'cashier',
     status: status,
     mc_score: mcScore,
@@ -4223,7 +4231,7 @@ function attachCashierTestHandlers(){
   if(startBtn){
     startBtn.addEventListener('click', ()=>{
       if(!(cashierTraineeName.trim() && cashierGateAgreed)) return;
-      const set = buildTestSetCashier();
+      const set = buildTestSetCashier(cashierTestDay);
       cashierDeck = set.mc;
       cashierDynamic = set.dynamicFixed;
       cashierMcAnswers = {};
@@ -4246,7 +4254,7 @@ function attachCashierTestHandlers(){
         const pin = window.prompt('Manager PIN required to auto-submit a perfect score:');
         if(pin !== '1233'){ window.alert('Incorrect PIN.'); return; }
         (async ()=>{
-          const set = buildTestSetCashier();
+          const set = buildTestSetCashier(cashierTestDay);
           cashierDeck = set.mc;
           cashierDynamic = set.dynamicFixed;
           cashierMcAnswers = {};
@@ -5173,7 +5181,7 @@ function attachHandlers(){
   });
   document.querySelectorAll('[data-previewcashier]').forEach(el=>{
     el.addEventListener('click', ()=>{
-      state.previewCashier = true;
+      state.previewCashier = parseInt(el.dataset.previewcashier) || 1;
       state.previewBar = false;
       state.tab = 'preview-test';
       render();
