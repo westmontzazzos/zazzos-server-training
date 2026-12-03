@@ -1798,11 +1798,25 @@ const CARRYOUT_DINNER_SPECIALS_MATCHING = [
   { name: "Salmon Dinner", desc: "Salmon fillet with house seasoning or Sweet Baby Ray's, served with veggies" }
 ];
 
+function cashierWording(s){
+  return String(s)
+    .replace(/\bthe server\/bartender\b/g, 'the employee or cashier')
+    .replace(/\bserver\/bartender\b/g, 'employee or cashier')
+    .replace(/\bA server\b/g, 'An employee')
+    .replace(/\ba server\b/g, 'an employee')
+    .replace(/\bservers\b/g, 'employees');
+}
 function buildTestSetCashier(day){
   let mc = [];
   const cfg = TEST_DAY_CONFIG_CASHIER[day] || { mc: [] };
   cfg.mc.forEach(group=>{
-    for(let i=0;i<group.n;i++) mc.push(genFixedMCQuestion(group.cat, i));
+    for(let i=0;i<group.n;i++){
+      const q = genFixedMCQuestion(group.cat, i);
+      q.prompt = cashierWording(q.prompt);
+      q.options = q.options.map(cashierWording);
+      q.correct = cashierWording(q.correct);
+      mc.push(q);
+    }
   });
   const dynamicFixed = DYNAMIC_FIXED_CASHIER.filter(d => d.day === day).map(d => Object.assign({ cat: d.cat }, d.gen()));
   return { mc, dynamicFixed };
@@ -1821,7 +1835,7 @@ const DYNAMIC_FIXED_CASHIER = [
   { day: 1, cat: 'Loyalty Program', gen: () => buildOrderingQuestion(CUSTOMER_ENROLLMENT_STEPS) },
   { day: 2, cat: 'Specialty Pizzas', gen: () => buildMatchingQuestion(SPECIALTY_PIZZAS) },
   { day: 2, cat: 'Appetizers (Carryout)', gen: () => buildMatchingQuestion(MENU_DATA.dinein.Appetizers) },
-  { day: 2, cat: 'Salads (Carryout)', gen: () => buildMatchingQuestion(CARRYOUT_SALADS_MATCHING) },
+  { day: 1, cat: 'Salads (Carryout)', gen: () => buildMatchingQuestion(CARRYOUT_SALADS_MATCHING) },
   { day: 3, cat: 'Handhelds (Carryout)', gen: () => buildMatchingQuestion(CARRYOUT_HANDHELDS_MATCHING) },
   { day: 3, cat: 'Burgers (Carryout)', gen: () => buildMatchingQuestion(CARRYOUT_BURGERS_MATCHING) },
   { day: 3, cat: 'Wraps (Carryout)', gen: () => buildMatchingQuestion(CARRYOUT_WRAPS_MATCHING) },
